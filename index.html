@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#171329">
+<title>AZALEA & INSYIRAH — MY DREAM MANSION</title>
+<style>
+:root{--glass:rgba(25,19,43,.86);--edge:rgba(255,255,255,.19);--pink:#f6a5cb;--mint:#a9eee0;--gold:#f4d48b}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#161329;color:#fff;font-family:system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none}
+#world{position:fixed;inset:0}canvas{display:block}
+#ui{position:fixed;inset:0;pointer-events:none}
+.panel{background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(12px);border-radius:15px;box-shadow:0 8px 24px #0004}
+#logo{position:absolute;left:10px;top:10px;padding:9px 12px;font-size:11px;font-weight:850;letter-spacing:.08em;line-height:1.4}
+#logo span{color:var(--pink);font-weight:500}
+#hud{position:absolute;right:10px;top:10px;padding:8px 11px;text-align:right;font-size:11px;line-height:1.65}
+#mission{position:absolute;left:10px;top:76px;padding:9px 12px;width:min(260px,55vw);font-size:11px;line-height:1.5}
+#mission b{color:var(--gold)}
+#toolbar{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:5px;pointer-events:auto}
+button{font:inherit;cursor:pointer}
+.tool,.act{border:1px solid var(--edge);color:#fff;background:var(--glass);border-radius:12px;padding:8px 10px;font-size:10px;font-weight:750;white-space:nowrap}
+.tool:active,.act:active{transform:scale(.96)}
+#joystick{position:absolute;left:18px;bottom:18px;width:116px;height:116px;border-radius:50%;border:2px solid #ffffff66;background:#ffffff1c;pointer-events:auto;touch-action:none}
+#stick{position:absolute;left:50%;top:50%;width:49px;height:49px;transform:translate(-50%,-50%);border-radius:50%;background:linear-gradient(145deg,#ffd4e8,#db8db8);border:2px solid #fff9}
+#actions{position:absolute;right:13px;bottom:16px;display:grid;grid-template-columns:repeat(2,65px);gap:7px;pointer-events:auto}
+.act{height:53px;border-radius:16px;background:rgba(32,25,52,.9)}
+.act.hot{background:linear-gradient(145deg,#e98fba,#9d78c6)}
+#hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);padding:7px 12px;font-size:10px;max-width:48vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toast{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 17px;font-size:12px;max-width:80vw;text-align:center;opacity:0;transition:opacity .2s}
+#toast.on{opacity:1}
+#modal{position:fixed;inset:0;background:#090715b8;z-index:5;display:none;align-items:center;justify-content:center;padding:16px;pointer-events:auto}
+#modal .sheet{width:min(520px,96vw);max-height:86vh;overflow:auto;padding:17px;background:linear-gradient(145deg,#302441,#19172e);border:1px solid #ffffff33;border-radius:20px;box-shadow:0 18px 60px #0009}
+#modal h2{font-size:19px;color:#ffc2dc;margin:0 0 5px}
+#modal p{font-size:12px;color:#e4d9e9;line-height:1.5}
+#modal .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.choice{border:1px solid #ffffff2b;background:#ffffff0e;color:white;padding:11px;border-radius:13px;text-align:left;font-size:11px;min-height:55px}
+.choice strong{display:block;color:#ffe0ef;margin-bottom:3px}
+#modal .close{margin-top:13px;width:100%;border:0;padding:11px;border-radius:12px;background:#f0a1c6;color:#321b30;font-weight:850}
+#rotate{display:none;position:fixed;inset:0;background:#181329;z-index:9;align-items:center;justify-content:center;text-align:center;padding:25px}
+#rotate b{font-size:20px}
+@media(orientation:portrait) and (max-width:720px){#rotate{display:flex}}
+@media(min-width:900px){#joystick{width:136px;height:136px;left:28px;bottom:25px}#actions{right:26px;bottom:24px}.act{width:76px;height:61px}.tool{font-size:11px;padding:9px 12px}}
+</style>
+</head>
+<body>
+<div id="world"></div>
+<div id="ui">
+ <div id="logo" class="panel">✦ AZALEA & INSYIRAH<br><span>MY DREAM MANSION · COMPLETE PLAYABLE EDITION</span></div>
+ <div id="hud" class="panel">🪙 <b id="coins">0</b> &nbsp; ⭐ <b id="stars">0</b><br><span id="time">08:00 · PAGI</span><br><span id="floor">LANTAI 1</span></div>
+ <div id="mission" class="panel"><b>MISI AKTIF</b><br><span id="missionName">Mulai petualangan mansion</span><br><span id="missionCount">0 / 3 aktivitas</span></div>
+ <div id="toolbar">
+  <button class="tool" data-menu="map">🗺 PETA</button><button class="tool" data-menu="wardrobe">👗 OUTFIT</button><button class="tool" data-menu="bag">🎒 TAS</button><button class="tool" data-menu="missions">📜 MISI</button><button class="tool" data-menu="home">🏡 MENU</button>
+ </div>
+ <div id="toast" class="panel"></div>
+ <div id="joystick"><div id="stick"></div></div>
+ <div id="actions"><button class="act" id="run">🏃 LARI</button><button class="act" id="jump">⬆ LOMPAT</button><button class="act hot" id="interact">✦ AKSI</button><button class="act" id="call">💗 PANGGIL</button></div>
+ <div id="hint" class="panel">Jelajahi mansion. Dekati objek bercahaya untuk beraktivitas.</div>
+</div>
+<div id="modal"><div class="sheet"><h2 id="modalTitle">Menu</h2><p id="modalDesc"></p><div class="grid" id="modalGrid"></div><button class="close" id="modalClose">KEMBALI KE GAME</button></div></div>
+<div id="rotate"><div><div style="font-size:48px">📱 ↻</div><b>Putar HP ke posisi landscape</b><p>Game mansion ini dirancang untuk layar horizontal.</p></div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+if(!window.THREE){$('hint').textContent='Three.js tidak berhasil dimuat. Periksa internet lalu refresh.';return;}
+const SAVE='azaleaMansionFinalV1';
+let saved={};try{saved=JSON.parse(localStorage.getItem(SAVE)||'{}')}catch(e){}
+let coins=saved.coins||0,stars=saved.stars||0,done=new Set(saved.done||[]),outfit=saved.outfit||0,decor=saved.decor||0,petName=saved.petName||'Mochi',day=saved.day||1;
+const inventory=saved.inventory||['Ponsel','Album kenangan','Pita rambut'];
+function persist(){localStorage.setItem(SAVE,JSON.stringify({coins,stars,done:[...done],outfit,decor,petName,day,inventory}));updateHUD();}
+function updateHUD(){$('coins').textContent=coins;$('stars').textContent=stars;$('floor').textContent='LANTAI '+(Math.floor(player.position.y/5)+1);}
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xa8cbdc);scene.fog=new THREE.Fog(0xa8cbdc,42,105);
+const camera=new THREE.PerspectiveCamera(57,innerWidth/innerHeight,.1,180);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.55));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;$('world').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffe9f5,0x637b72,1.8));const sun=new THREE.DirectionalLight(0xfff0dc,2.1);sun.position.set(-18,28,14);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;scene.add(sun);
+const mat=(c,r=.82,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const M={grass:mat(0x77a578),path:mat(0xe7d8ca),cream:mat(0xffeee2),white:mat(0xfffaf7),pink:mat(0xf0a0c2),lav:mat(0xb9a5db),mint:mat(0x9edbd0),gold:mat(0xd7b46f,.36,.48),wood:mat(0x8d654d),dark:mat(0x39324b),water:mat(0x64c8d7,.24,.12),leaf:mat(0x4b925e),red:mat(0xd98983),blue:mat(0x83a9d8)};
+function box(x,y,z,w,h,d,m,sh=true){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=sh;o.receiveShadow=true;scene.add(o);return o;}
+function ball(x,y,z,r,m){let o=new THREE.Mesh(new THREE.SphereGeometry(r,12,9),m);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o;}
+function cylinder(x,y,z,r,h,m){let o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,14),m);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o;}
+function labelMarker(x,y,z){let o=new THREE.Mesh(new THREE.TorusGeometry(.48,.065,8,22),new THREE.MeshStandardMaterial({color:0xffd67d,emissive:0x9c6127,emissiveIntensity:.8}));o.rotation.x=Math.PI/2;o.position.set(x,y,z);scene.add(o);return o;}
+function tree(x,z){cylinder(x,.6,z,.16,1.2,M.wood);ball(x,1.55,z,.85,M.leaf);ball(x+.48,1.7,z+.1,.55,M.leaf);}
+function character(primary){let g=new THREE.Group(),skin=mat(primary?0xf0c8ac:0xe9c2b3),hair=mat(primary?0x35283a:0x4b365a),dress=mat(primary?[0xf19bc2,0xe7a2c8,0xc7a2e4,0xf2d3a2][outfit%4]:0xa996d5),shoe=mat(0x51445c);let body=new THREE.Mesh(new THREE.CapsuleGeometry(.31,.62,4,8),dress);body.position.y=1.05;g.add(body);let head=new THREE.Mesh(new THREE.SphereGeometry(.37,16,12),skin);head.position.y=1.82;g.add(head);let cap=new THREE.Mesh(new THREE.SphereGeometry(.395,16,10,0,Math.PI*2,0,Math.PI*.58),hair);cap.position.y=1.92;g.add(cap);for(let x of [-.13,.13]){let eye=new THREE.Mesh(new THREE.SphereGeometry(.032,8,8),mat(0x33253a));eye.position.set(x,1.86,.33);g.add(eye);}for(let x of [-.2,.2]){let arm=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.43,3,6),skin);arm.position.set(x,1.1,0);g.add(arm);let leg=new THREE.Mesh(new THREE.CapsuleGeometry(.115,.43,3,6),skin);leg.position.set(x*.55,.35,0);g.add(leg);let foot=new THREE.Mesh(new THREE.BoxGeometry(.25,.13,.4),shoe);foot.position.set(x*.55,.08,.08);g.add(foot);}return g;}
+/* Outdoor grounds */
+box(0,-.36,0,110,.5,110,M.grass);box(0,-.08,0,30,.16,24,M.path);
+for(let i=0;i<32;i++)tree(-22+Math.random()*44,8+Math.random()*26);
+for(let x of [-23,23]){box(x,.5,0,2,1,2,M.lav);cylinder(x,1.3,0,.45,.7,M.gold);}
+/* Three-storey mansion with open front and visible room blocks */
+const floorMats=[M.cream,M.white,M.lav];
+for(let f=0;f<3;f++){let y=f*5;box(0,y-.12,-2,23,.25,19,M.cream);box(0,y+3.05,-2,23,.2,19,M.white);
+ box(0,y+1.5,-11.35,23,3,.3,M.cream);box(-11.35,y+1.5,-2,.3,3,18,M.cream);box(11.35,y+1.5,-2,.3,3,18,M.cream);
+ box(-3.8,y+1.5,-2,.18,3,18,M.gold);box(3.8,y+1.5,-2,.18,3,18,M.gold);
+ // windows
+ for(let x of [-9,-7,7,9])box(x,y+1.9,-11.15,1.2,1.5,.08,M.glass||mat(0xa7dce4));
+ // stairs on right side, stylized stepped ramp
+ for(let s=0;s<9;s++)box(9.5+s*.22,y+s*.34,-.2,.9,.15,3,M.wood);
+}
+box(0,4.7,-11.4,24,.35,19,M.roof);box(0,9.7,-11.4,24,.35,19,M.roof);box(0,14.7,-11.4,24,.35,19,M.roof);
+for(let x of [-10,-6,0,6,10]){cylinder(x,1.5,-11.7,.2,3,M.white);cylinder(x,6.5,-11.7,.2,3,M.white);cylinder(x,11.5,-11.7,.2,3,M.white);}
+function prop(x,y,z,w,h,d,m){box(x,y+h/2,z,w,h,d,m);}
+/* Floor 1: living, kitchen, dining, library, karaoke */
+prop(-7,0,-4,3.5,.7,1.2,M.pink);prop(-7,.7,-4.5,3.5,.65,.25,M.pink);prop(-7,.1,-1.5,4,.12,2.2,M.gold);
+prop(0,0,-7,4,.9,1.2,M.white);prop(0,.9,-7,4,.12,1.2,M.dark);for(let x of [-1.2,0,1.2])cylinder(x,1.05,-7,.22,.1,M.dark);
+prop(7,0,-5,3.3,.2,1.7,M.wood);for(let x of [5.6,8.4])for(let z of [-6,-4])prop(x,0,z,.6,.8,.6,M.pink);
+prop(-7,0,2,3.4,.4,1.1,M.wood);for(let x of [-8,-7,-6])prop(x,.4,2,.1,1.6,.7,M.gold);
+prop(7,0,2,2.8,.6,1.2,M.dark);prop(7,.6,2,2.6,.1,1,M.pink);
+/* Floor 2: bedrooms, wardrobe, makeup, study, playroom */
+prop(-7,5,-5,3.2,.6,2,M.white);prop(-7,5.6,-6,3.2,.25,.35,M.pink);prop(7,5,-5,3.2,.6,2,M.lav);
+prop(-7,5,1,2.5,1.6,.5,M.wood);prop(0,5,1,2,.9,.8,M.pink);prop(7,5,1,3,.6,1.5,M.mint);
+for(let x of [-9,-7,-5])prop(x,5,4,.6,2,.4,M.gold);
+/* Floor 3: cinema, gaming, music, art, rooftop lounge */
+prop(-7,10,-5,4,.8,2,M.dark);prop(-7,10.8,-6,3.5,.1,.1,M.gold);
+for(let x of [5,7,9])prop(x,10, -5,.8,.8,.8,M.blue);
+prop(-7,10,1,3,.8,1.4,M.wood);prop(0,10,1,3,.8,1.4,M.pink);prop(7,10,1,3,.8,1.4,M.mint);
+/* Outdoor pool, gazebo, garden beds */
+box(0,-.03,17,12,.18,7,M.path);box(0,.04,17,7,.2,4.5,M.water);
+for(let x of [-3.8,3.8])for(let z of [15,19])cylinder(x,.2,z,.22,.35,M.gold);
+prop(-14,0,14,4,.2,3,M.wood);for(let i=0;i<5;i++)ball(-15+i*.55,.55,14,.25,M.leaf);
+prop(14,0,13,3,.5,2,M.lav);cylinder(14,.8,13,.6,1.2,M.gold);
+const player=character(true);player.position.set(0,0,5);scene.add(player);
+const companion=character(false);companion.scale.setScalar(.92);companion.position.set(-2,0,6);scene.add(companion);
+/* Activities and points spread over all floors */
+const activities=[
+ ['Sofa keluarga','Duduk santai bersama INSYIRAH',-7,-4,0,'Friendship',12],
+ ['Dapur utama','Masak camilan bersama',0,-7,0,'Cooking',18],
+ ['Meja makan','Sarapan / makan bersama',7,-5,0,'Daily routine',14],
+ ['Perpustakaan','Membaca buku bersama',-7,2,0,'Exploration',12],
+ ['Karaoke','Duet karaoke bersama INSYIRAH',7,2,0,'Entertainment',18],
+ ['Kamar AZALEA','Beristirahat di kamar',-7,-5,5,'Daily routine',12],
+ ['Kamar INSYIRAH','Mengobrol di kamar INSYIRAH',7,-5,5,'Friendship',12],
+ ['Walk-in closet','Ganti gaya outfit',-7,1,5,'Fashion',10],
+ ['Makeup room','Berdandan di depan cermin',0,1,5,'Fashion',10],
+ ['Ruang bermain','Main permainan bersama',7,1,5,'Entertainment',16],
+ ['Bioskop pribadi','Menonton film',-7,-5,10,'Entertainment',18],
+ ['Game room','Main game bersama',7,-5,10,'Gaming',18],
+ ['Music studio','Bermain musik',-7,1,10,'Creativity',16],
+ ['Art studio','Melukis karya baru',0,1,10,'Creativity',16],
+ ['Ruang santai rooftop','Bersantai di rooftop',7,1,10,'Daily routine',12],
+ ['Kolam renang','Berenang bersama',0,17,0,'Swimming',20],
+ ['Taman mansion','Merawat tanaman dan piknik',-14,14,0,'Pet care & garden',16],
+ ['Gazebo','Foto persahabatan',14,13,0,'Friendship',15]
+];
+const markers=activities.map(a=>labelMarker(a[2],a[3]+.18,a[4]+a[3]*0));
+/* Markers for upper floors positioned with floor elevation */
+markers.forEach((m,i)=>{m.position.y=activities[i][3]===0?.18:activities[i][3]+.18;});
+let move={x:0,y:0},joyId=null,run=false,jumpV=0,yaw=0,pitch=.27,drag=null,near=-1,elapsed=0,last=performance.now();
+const joy=$('joystick'),stick=$('stick');
+function joySet(e){let r=joy.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,l=Math.hypot(dx,dy),max=42;if(l>max){dx=dx/l*max;dy=dy/l*max;}move={x:dx/max,y:dy/max};stick.style.left=`calc(50% + ${dx}px)`;stick.style.top=`calc(50% + ${dy}px)`;}
+joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;joy.setPointerCapture(joyId);joySet(e)});joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joySet(e)});
+function joyEnd(e){if(e.pointerId===joyId){joyId=null;move={x:0,y:0};stick.style.left='50%';stick.style.top='50%';}}joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+renderer.domElement.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointermove',e=>{if(drag&&drag.id===e.pointerId){yaw-=(e.clientX-drag.x)*.006;pitch=Math.max(.08,Math.min(.62,pitch+(e.clientY-drag.y)*.002));drag.x=e.clientX;drag.y=e.clientY}});
+renderer.domElement.addEventListener('pointerup',()=>drag=null);renderer.domElement.addEventListener('pointercancel',()=>drag=null);
+function toast(s){$('toast').textContent=s;$('toast').classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.remove('on'),2400);}
+function setMission(){let n=done.size;$('missionCount').textContent=n+' / 5 aktivitas';$('missionName').textContent=n>=5?'Misi selesai! Kamu mendapat bintang bonus.':'Selesaikan 5 aktivitas di mansion';if(n>=5&&stars===0){stars=1;coins+=50;persist();toast('Misi utama selesai! +1 bintang dan 50 koin ⭐');}}
+function openMenu(kind){let title='',desc='',items=[];
+if(kind==='map'){title='PETA MANSION';desc='Pilih lokasi untuk berpindah cepat. Gunakan fitur ini untuk menjelajahi semua lantai.';items=[['Lantai 1 · Ruang keluarga',0,0,5],['Lantai 1 · Taman & kolam',0,0,16],['Lantai 2 · Kamar AZALEA',-7,5,-5],['Lantai 2 · Kamar INSYIRAH',7,5,-5],['Lantai 3 · Bioskop',-7,10,-5],['Lantai 3 · Rooftop',7,10,1]];}
+if(kind==='wardrobe'){title='WARDROBE AZALEA';desc='Pilih outfit. Koleksi outfit awal tersedia untuk demo.';items=[['Princess Pink · Gratis', 'outfit',0],['Elegant Rose · 20 koin','outfit',1],['Lavender Dream · 35 koin','outfit',2],['Golden Hour · 50 koin','outfit',3]];}
+if(kind==='bag'){title='TAS & KOLEKSI';desc='Barang yang kamu kumpulkan selama bermain.';items=inventory.map(v=>[v,'info']);items.push(['Beli dekorasi mansion · 25 koin','decor']);items.push(['Beri nama hewan peliharaan','pet']);}
+if(kind==='missions'){title='MISI & KENANGAN';desc='Selesaikan lima aktivitas berbeda untuk mendapatkan bonus. Setiap aktivitas memberi koin.';items=[['Misi utama: 5 aktivitas','info'],['Album foto persahabatan','photo'],['Hari berikutnya','day']];}
+if(kind==='home'){title='MENU MANSION';desc='Pengaturan permainan dan bantuan.';items=[['Lanjut bermain','close'],['Cara bermain','help'],['Simpan progres sekarang','save'],['Reset seluruh progres','reset']];}
+$('modalTitle').textContent=title;$('modalDesc').textContent=desc;$('modalGrid').innerHTML='';
+items.forEach((it)=>{let b=document.createElement('button');b.className='choice';b.innerHTML='<strong>'+it[0]+'</strong><span>'+((kind==='wardrobe')?'Ganti penampilan AZALEA':kind==='map'?'Pergi ke lokasi':'Pilih untuk membuka')+'</span>';b.onclick=()=>menuAction(kind,it);$('modalGrid').appendChild(b);});
+$('modal').style.display='flex';}
+function menuAction(kind,it){if(kind==='map'){player.position.set(it[1],it[2],it[3]);companion.position.copy(player.position).add(new THREE.Vector3(-1,0,1));toast('Berpindah lokasi: '+it[0]);$('modal').style.display='none';return;}
+if(kind==='wardrobe'){let idx=it[2];if(idx>0){let cost=[0,20,35,50][idx];if(coins<cost){toast('Koin belum cukup.');return;}coins-=cost;}outfit=idx;let c=player.children[0];c.material=mat([0xf19bc2,0xe7a2c8,0xc7a2e4,0xf2d3a2][idx]);persist();toast('Outfit AZALEA berhasil diganti!');}
+if(kind==='bag'){if(it[1]==='decor'){if(coins<25){toast('Koin belum cukup untuk dekorasi.');return;}coins-=25;decor++;inventory.push('Dekorasi mansion #'+decor);persist();toast('Dekorasi baru ditambahkan ke koleksi!');}else if(it[1]==='pet'){let n=prompt('Nama hewan peliharaan:',petName);if(n){petName=n;persist();toast('Hewan peliharaan bernama '+petName+'!');}}else toast(it[0]);}
+if(kind==='missions'){if(it[1]==='photo'){inventory.push('Foto AZALEA & INSYIRAH · '+new Date().toLocaleDateString('id-ID'));persist();toast('Foto kenangan disimpan di tas!');}else if(it[1]==='day'){day++;persist();toast('Hari '+day+' dimulai. Selamat pagi!');}else toast('Progres misi: '+done.size+' aktivitas selesai.');}
+if(kind==='home'){if(it[1]==='help'){toast('Joystick bergerak · geser layar untuk kamera · dekati tanda ✦ lalu AKSI.');}if(it[1]==='save'){persist();toast('Progres berhasil disimpan.');}if(it[1]==='reset'){if(confirm('Hapus semua progres lokal?')){localStorage.removeItem(SAVE);location.reload();}}}
+}
+document.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>openMenu(b.dataset.menu));$('modalClose').onclick=()=>$('modal').style.display='none';
+$('run').onclick=()=>{run=!run;$('run').classList.toggle('hot',run);};$('jump').onclick=()=>{if(player.position.y%5<.12)jumpV=5.5;};
+$('call').onclick=()=>{companion.position.copy(player.position).add(new THREE.Vector3(-1,0,1));toast('INSYIRAH: Aku di sini, AZALEA! 💗');};
+$('interact').onclick=()=>{if(near<0){toast('Dekati tanda ✦ untuk memulai aktivitas.');return;}let a=activities[near],key=String(near);if(!done.has(key)){done.add(key);coins+=a[6];inventory.push('Kenangan: '+a[0]);if(done.size%3===0)stars++;persist();setMission();toast(a[1]+' · +'+a[6]+' koin 🪙');}else toast(a[1]+' · Aktivitas ini sudah dilakukan hari ini.');};
+function updateTime(){let mins=Math.floor(elapsed/8),h=(8+Math.floor(mins/60))%24,m=mins%60;$('time').textContent=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+' · '+(h<11?'PAGI':h<15?'SIANG':h<18?'SORE':'MALAM');}
+function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.04);last=now;elapsed+=dt;
+let fwd=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),dir=fwd.multiplyScalar(-move.y).add(right.multiplyScalar(move.x));if(dir.lengthSq()>1)dir.normalize();
+let speed=run?6.4:3.6;player.position.addScaledVector(dir,speed*dt);
+player.position.x=THREE.MathUtils.clamp(player.position.x,-19,19);player.position.z=THREE.MathUtils.clamp(player.position.z,-19,24);
+jumpV-=12*dt;player.position.y=Math.max(Math.round(player.position.y/5)*5,player.position.y+jumpV*dt);if(player.position.y%5<.03)jumpV=0;
+if(dir.lengthSq()>.001){player.rotation.y=Math.atan2(dir.x,dir.z);player.children[0].position.y=1.05+Math.sin(elapsed*13)*.035;}
+let floorY=Math.round(player.position.y/5)*5,target=player.position.clone().add(new THREE.Vector3(-1.4,0,1.3).applyAxisAngle(new THREE.Vector3(0,1,0),player.rotation.y));target.y=floorY;
+let delta=target.sub(companion.position);if(delta.length()>1.5){let step=delta.normalize().multiplyScalar(Math.min(4.3*dt,delta.length()));companion.position.add(step);companion.rotation.y=Math.atan2(step.x,step.z);}
+companion.position.x=THREE.MathUtils.clamp(companion.position.x,-20,20);companion.position.z=THREE.MathUtils.clamp(companion.position.z,-20,25);
+let ct=player.position.clone().add(new THREE.Vector3(0,1.2,0));camera.position.set(ct.x+Math.sin(yaw)*7.4*Math.cos(pitch),ct.y+7.4*Math.sin(pitch),ct.z+Math.cos(yaw)*7.4*Math.cos(pitch));camera.lookAt(ct);
+near=-1;let best=3.2;activities.forEach((a,i)=>{let yy=a[3],d=Math.hypot(player.position.x-a[2],player.position.z-a[3]);let ydiff=Math.abs(player.position.y-a[4]);let marker=markers[i];marker.rotation.z=elapsed*.7;marker.position.y=a[4]+.18+Math.sin(elapsed*2+i)*.08;if(d<best&&ydiff<2.8){best=d;near=i;}});
+$('hint').textContent=near>=0?'✦ '+activities[near][0]+' · tekan AKSI':'Jelajahi mansion dan dekati objek bertanda ✦';updateTime();updateHUD();renderer.render(scene,camera);}
+setMission();updateHUD();requestAnimationFrame(animate);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.55));});
+})();
+</script>
+</body></html>
