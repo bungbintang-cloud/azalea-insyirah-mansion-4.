@@ -68,7 +68,7 @@ let saved={};try{saved=JSON.parse(localStorage.getItem(SAVE)||'{}')}catch(e){}
 let coins=saved.coins||0,stars=saved.stars||0,done=new Set(saved.done||[]),outfit=saved.outfit||0,decor=saved.decor||0,petName=saved.petName||'Mochi',day=saved.day||1;
 const inventory=saved.inventory||['Ponsel','Album kenangan','Pita rambut'];
 function persist(){localStorage.setItem(SAVE,JSON.stringify({coins,stars,done:[...done],outfit,decor,petName,day,inventory}));updateHUD();}
-function updateHUD(){$('coins').textContent=coins;$('stars').textContent=stars;$('floor').textContent='LANTAI '+(Math.floor(player.position.y/5)+1);}
+function updateHUD(){$('coins').textContent=coins;$('stars').textContent=stars;$('floor').textContent='LANTAI '+(floorLevel+1);}
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xa8cbdc);scene.fog=new THREE.Fog(0xa8cbdc,42,105);
 const camera=new THREE.PerspectiveCamera(57,innerWidth/innerHeight,.1,180);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.55));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;$('world').appendChild(renderer.domElement);
@@ -80,7 +80,41 @@ function ball(x,y,z,r,m){let o=new THREE.Mesh(new THREE.SphereGeometry(r,12,9),m
 function cylinder(x,y,z,r,h,m){let o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,14),m);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o;}
 function labelMarker(x,y,z){let o=new THREE.Mesh(new THREE.TorusGeometry(.48,.065,8,22),new THREE.MeshStandardMaterial({color:0xffd67d,emissive:0x9c6127,emissiveIntensity:.8}));o.rotation.x=Math.PI/2;o.position.set(x,y,z);scene.add(o);return o;}
 function tree(x,z){cylinder(x,.6,z,.16,1.2,M.wood);ball(x,1.55,z,.85,M.leaf);ball(x+.48,1.7,z+.1,.55,M.leaf);}
-function character(primary){let g=new THREE.Group(),skin=mat(primary?0xf0c8ac:0xe9c2b3),hair=mat(primary?0x35283a:0x4b365a),dress=mat(primary?[0xf19bc2,0xe7a2c8,0xc7a2e4,0xf2d3a2][outfit%4]:0xa996d5),shoe=mat(0x51445c);let body=new THREE.Mesh(new THREE.CapsuleGeometry(.31,.62,4,8),dress);body.position.y=1.05;g.add(body);let head=new THREE.Mesh(new THREE.SphereGeometry(.37,16,12),skin);head.position.y=1.82;g.add(head);let cap=new THREE.Mesh(new THREE.SphereGeometry(.395,16,10,0,Math.PI*2,0,Math.PI*.58),hair);cap.position.y=1.92;g.add(cap);for(let x of [-.13,.13]){let eye=new THREE.Mesh(new THREE.SphereGeometry(.032,8,8),mat(0x33253a));eye.position.set(x,1.86,.33);g.add(eye);}for(let x of [-.2,.2]){let arm=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.43,3,6),skin);arm.position.set(x,1.1,0);g.add(arm);let leg=new THREE.Mesh(new THREE.CapsuleGeometry(.115,.43,3,6),skin);leg.position.set(x*.55,.35,0);g.add(leg);let foot=new THREE.Mesh(new THREE.BoxGeometry(.25,.13,.4),shoe);foot.position.set(x*.55,.08,.08);g.add(foot);}return g;}
+function character(primary){
+ let g=new THREE.Group();
+ const skin=mat(primary?0xf2c9b2:0xe9bcae,.72), hair=mat(primary?0x302333:0x49344f,.88), dress=mat(primary?[0xf19bc2,0xe7a2c8,0xc7a2e4,0xf2d3a2][outfit%4]:0xa996d5,.68), shoe=mat(0x51445c,.5),white=mat(0xfffaf8),iris=mat(0x49334a),blush=mat(0xe99aab);
+ const add=(geo,m,x,y,z,sx=1,sy=1,sz=1)=>{let o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;g.add(o);return o;};
+ // stylized feminine silhouette with layered clothing
+ add(new THREE.CapsuleGeometry(.24,.43,6,12),dress,0,1.02,0,1.18,1,0.9);
+ add(new THREE.ConeGeometry(.48,.52,20),dress,0,.72,0,1,.8,1);
+ add(new THREE.SphereGeometry(.105,12,10),skin,0,1.38,0,.9,1.2,.9);
+ add(new THREE.SphereGeometry(.34,24,20),skin,0,1.78,.015,1,1.08,.92);
+ // long hair cap and back silhouette
+ add(new THREE.SphereGeometry(.365,24,18,0,Math.PI*2,0,Math.PI*.62),hair,0,1.91,-.035,1.05,1,1.05);
+ add(new THREE.SphereGeometry(.30,18,16),hair,0,1.52,-.19,.9,1.35,.65);
+ for(let side of [-1,1]){
+   add(new THREE.CapsuleGeometry(.105,.58,5,9),hair,side*.29,1.43,-.12,.82,1,.9);
+   add(new THREE.SphereGeometry(.055,10,8),skin,side*.335,1.72,.015);
+   add(new THREE.SphereGeometry(.105,14,10),white,side*.135,1.80,.298,1,.72,.45);
+   add(new THREE.SphereGeometry(.052,12,10),iris,side*.135,1.80,.335,1,1,.45);
+   add(new THREE.SphereGeometry(.022,8,8),white,side*.12,1.82,.354);
+   add(new THREE.SphereGeometry(.085,12,8),blush,side*.225,1.67,.27,.85,.42,.25);
+   let arm=add(new THREE.CapsuleGeometry(.075,.40,5,8),skin,side*.31,1.02,.005,.92,1,1);
+   arm.rotation.z=side*.20;
+   add(new THREE.SphereGeometry(.09,10,8),skin,side*.35,.78,.035);
+   add(new THREE.CapsuleGeometry(.105,.42,5,8),skin,side*.12,.34,0,.9,1,1);
+   add(new THREE.BoxGeometry(.22,.12,.36),shoe,side*.12,.08,.07);
+ }
+ // fringe, small nose and smile
+ add(new THREE.SphereGeometry(.12,14,9),hair,-.12,2.01,.22,1.1,.55,.5);
+ add(new THREE.SphereGeometry(.12,14,9),hair,.10,2.01,.22,1.1,.55,.5);
+ add(new THREE.SphereGeometry(.035,10,8),skin,0,1.73,.33,.8,.8,.65);
+ let smile=add(new THREE.TorusGeometry(.075,.012,6,14,Math.PI),mat(0x9b5268),0,1.62,.30);smile.rotation.z=Math.PI;
+ // hair accessory distinguishes the two sisters
+ if(primary){add(new THREE.SphereGeometry(.105,12,8),mat(0xffc5df),-.29,2.08,.02,1.3,.65,.8);add(new THREE.SphereGeometry(.075,12,8),mat(0xffe8f2),-.29,2.08,.02);}
+ else {add(new THREE.SphereGeometry(.09,12,8),mat(0xc7b5f4),.29,2.08,.02);}
+ return g;
+}
 /* Outdoor grounds */
 box(0,-.36,0,110,.5,110,M.grass);box(0,-.08,0,30,.16,24,M.path);
 for(let i=0;i<32;i++)tree(-22+Math.random()*44,8+Math.random()*26);
@@ -93,11 +127,12 @@ for(let f=0;f<3;f++){let y=f*5;box(0,y-.12,-2,23,.25,19,M.cream);box(0,y+3.05,-2
  // windows
  for(let x of [-9,-7,7,9])box(x,y+1.9,-11.15,1.2,1.5,.08,M.glass||mat(0xa7dce4));
  // stairs on right side, stylized stepped ramp
- for(let s=0;s<9;s++)box(9.5+s*.22,y+s*.34,-.2,.9,.15,3,M.wood);
+ for(let s=0;s<10;s++)box(8.05+s*.22,y+(s+.5)*.5,-.2,.95,.18,3,M.wood);
 }
 box(0,4.7,-11.4,24,.35,19,M.roof);box(0,9.7,-11.4,24,.35,19,M.roof);box(0,14.7,-11.4,24,.35,19,M.roof);
 for(let x of [-10,-6,0,6,10]){cylinder(x,1.5,-11.7,.2,3,M.white);cylinder(x,6.5,-11.7,.2,3,M.white);cylinder(x,11.5,-11.7,.2,3,M.white);}
-function prop(x,y,z,w,h,d,m){box(x,y+h/2,z,w,h,d,m);}
+const obstacles=[];
+function prop(x,y,z,w,h,d,m){box(x,y+h/2,z,w,h,d,m);obstacles.push({x,z,w,d,y,h});}
 /* Floor 1: living, kitchen, dining, library, karaoke */
 prop(-7,0,-4,3.5,.7,1.2,M.pink);prop(-7,.7,-4.5,3.5,.65,.25,M.pink);prop(-7,.1,-1.5,4,.12,2.2,M.gold);
 prop(0,0,-7,4,.9,1.2,M.white);prop(0,.9,-7,4,.12,1.2,M.dark);for(let x of [-1.2,0,1.2])cylinder(x,1.05,-7,.22,.1,M.dark);
@@ -140,10 +175,8 @@ const activities=[
  ['Taman mansion','Merawat tanaman dan piknik',-14,14,0,'Pet care & garden',16],
  ['Gazebo','Foto persahabatan',14,13,0,'Friendship',15]
 ];
-const markers=activities.map(a=>labelMarker(a[2],a[3]+.18,a[4]+a[3]*0));
-/* Markers for upper floors positioned with floor elevation */
-markers.forEach((m,i)=>{m.position.y=activities[i][3]===0?.18:activities[i][3]+.18;});
-let move={x:0,y:0},joyId=null,run=false,jumpV=0,yaw=0,pitch=.27,drag=null,near=-1,elapsed=0,last=performance.now();
+const markers=activities.map(a=>labelMarker(a[2],a[4]+.18,a[3]));
+let move={x:0,y:0},joyId=null,run=false,jumpV=0,yaw=0,pitch=.27,drag=null,near=-1,elapsed=0,last=performance.now(),floorLevel=0,stairBase=null;
 const joy=$('joystick'),stick=$('stick');
 function joySet(e){let r=joy.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,l=Math.hypot(dx,dy),max=42;if(l>max){dx=dx/l*max;dy=dy/l*max;}move={x:dx/max,y:dy/max};stick.style.left=`calc(50% + ${dx}px)`;stick.style.top=`calc(50% + ${dy}px)`;}
 joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;joy.setPointerCapture(joyId);joySet(e)});joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joySet(e)});
@@ -162,28 +195,70 @@ if(kind==='home'){title='MENU MANSION';desc='Pengaturan permainan dan bantuan.';
 $('modalTitle').textContent=title;$('modalDesc').textContent=desc;$('modalGrid').innerHTML='';
 items.forEach((it)=>{let b=document.createElement('button');b.className='choice';b.innerHTML='<strong>'+it[0]+'</strong><span>'+((kind==='wardrobe')?'Ganti penampilan AZALEA':kind==='map'?'Pergi ke lokasi':'Pilih untuk membuka')+'</span>';b.onclick=()=>menuAction(kind,it);$('modalGrid').appendChild(b);});
 $('modal').style.display='flex';}
-function menuAction(kind,it){if(kind==='map'){player.position.set(it[1],it[2],it[3]);companion.position.copy(player.position).add(new THREE.Vector3(-1,0,1));toast('Berpindah lokasi: '+it[0]);$('modal').style.display='none';return;}
+function menuAction(kind,it){if(kind==='map'){player.position.set(it[1],it[2],it[3]);floorLevel=Math.round(it[2]/5);companion.position.copy(player.position).add(new THREE.Vector3(-1,0,1));toast('Berpindah lokasi: '+it[0]);$('modal').style.display='none';return;}
 if(kind==='wardrobe'){let idx=it[2];if(idx>0){let cost=[0,20,35,50][idx];if(coins<cost){toast('Koin belum cukup.');return;}coins-=cost;}outfit=idx;let c=player.children[0];c.material=mat([0xf19bc2,0xe7a2c8,0xc7a2e4,0xf2d3a2][idx]);persist();toast('Outfit AZALEA berhasil diganti!');}
 if(kind==='bag'){if(it[1]==='decor'){if(coins<25){toast('Koin belum cukup untuk dekorasi.');return;}coins-=25;decor++;inventory.push('Dekorasi mansion #'+decor);persist();toast('Dekorasi baru ditambahkan ke koleksi!');}else if(it[1]==='pet'){let n=prompt('Nama hewan peliharaan:',petName);if(n){petName=n;persist();toast('Hewan peliharaan bernama '+petName+'!');}}else toast(it[0]);}
 if(kind==='missions'){if(it[1]==='photo'){inventory.push('Foto AZALEA & INSYIRAH · '+new Date().toLocaleDateString('id-ID'));persist();toast('Foto kenangan disimpan di tas!');}else if(it[1]==='day'){day++;persist();toast('Hari '+day+' dimulai. Selamat pagi!');}else toast('Progres misi: '+done.size+' aktivitas selesai.');}
 if(kind==='home'){if(it[1]==='help'){toast('Joystick bergerak · geser layar untuk kamera · dekati tanda ✦ lalu AKSI.');}if(it[1]==='save'){persist();toast('Progres berhasil disimpan.');}if(it[1]==='reset'){if(confirm('Hapus semua progres lokal?')){localStorage.removeItem(SAVE);location.reload();}}}
 }
 document.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>openMenu(b.dataset.menu));$('modalClose').onclick=()=>$('modal').style.display='none';
-$('run').onclick=()=>{run=!run;$('run').classList.toggle('hot',run);};$('jump').onclick=()=>{if(player.position.y%5<.12)jumpV=5.5;};
+$('run').onclick=()=>{run=!run;$('run').classList.toggle('hot',run);};$('jump').onclick=()=>{jumpV=3.2;toast('Lompatan!');};
 $('call').onclick=()=>{companion.position.copy(player.position).add(new THREE.Vector3(-1,0,1));toast('INSYIRAH: Aku di sini, AZALEA! 💗');};
-$('interact').onclick=()=>{if(near<0){toast('Dekati tanda ✦ untuk memulai aktivitas.');return;}let a=activities[near],key=String(near);if(!done.has(key)){done.add(key);coins+=a[6];inventory.push('Kenangan: '+a[0]);if(done.size%3===0)stars++;persist();setMission();toast(a[1]+' · +'+a[6]+' koin 🪙');}else toast(a[1]+' · Aktivitas ini sudah dilakukan hari ini.');};
+$('interact').onclick=()=>{
+ if(near<0){toast('Dekati lokasi aktivitas sampai nama tempat muncul, lalu tekan AKSI.');return;}
+ const a=activities[near],key=String(near);
+ if(done.has(key)){toast(a[0]+': aktivitas ini sudah diselesaikan hari ini.');return;}
+ done.add(key);coins+=a[6];inventory.push('Kenangan: '+a[0]);
+ if(done.size%3===0)stars++;
+ // Small character response so the action is visibly acknowledged.
+ player.rotation.y=yaw+Math.PI;
+ setTimeout(()=>{if(player)player.rotation.y=yaw;},450);
+ persist();setMission();
+ const response={
+  'Friendship':'AZALEA dan INSYIRAH menghabiskan waktu bersama 💗',
+  'Cooking':'Kalian menyiapkan camilan di dapur 🍰',
+  'Daily routine':'Rutinitas mansion selesai dengan baik ✨',
+  'Exploration':'Kalian menemukan sudut menarik mansion 📚',
+  'Entertainment':'Waktu hiburan bersama dimulai 🎤',
+  'Fashion':'Penampilan baru siap! 👗',
+  'Gaming':'Sesi bermain game selesai 🎮',
+  'Creativity':'Karya kreatif baru tersimpan 🎨',
+  'Swimming':'Waktu berenang yang menyenangkan 🏊',
+  'Pet care & garden':'Taman dirawat dengan baik 🌷'
+ };
+ toast((response[a[5]]||a[1])+' · +'+a[6]+' koin');
+};
 function updateTime(){let mins=Math.floor(elapsed/8),h=(8+Math.floor(mins/60))%24,m=mins%60;$('time').textContent=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+' · '+(h<11?'PAGI':h<15?'SIANG':h<18?'SORE':'MALAM');}
 function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.04);last=now;elapsed+=dt;
 let fwd=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),dir=fwd.multiplyScalar(-move.y).add(right.multiplyScalar(move.x));if(dir.lengthSq()>1)dir.normalize();
-let speed=run?6.4:3.6;player.position.addScaledVector(dir,speed*dt);
-player.position.x=THREE.MathUtils.clamp(player.position.x,-19,19);player.position.z=THREE.MathUtils.clamp(player.position.z,-19,24);
-jumpV-=12*dt;player.position.y=Math.max(Math.round(player.position.y/5)*5,player.position.y+jumpV*dt);if(player.position.y%5<.03)jumpV=0;
+let speed=run?5.2:2.8;
+const oldX=player.position.x,oldZ=player.position.z,stepX=dir.x*speed*dt,stepZ=dir.z*speed*dt;
+let nx=THREE.MathUtils.clamp(oldX+stepX,-20,20),nz=THREE.MathUtils.clamp(oldZ+stepZ,-20,24);
+function blocked(x,z){
+ // Keep the mansion shell solid while leaving its front entrance open.
+ if(z<-10.72&&Math.abs(x)<11.0)return true;
+ if(z<8.2&&z>-10.8&&Math.abs(x)>10.75&&Math.abs(x)<12.5)return true;
+ // Furniture collision, evaluated only on the current storey.
+ return obstacles.some(o=>Math.abs(player.position.y-o.y)<1.7&&Math.abs(x-o.x)<o.w/2+.43&&Math.abs(z-o.z)<o.d/2+.43);
+}
+if(!blocked(nx,oldZ))player.position.x=nx;
+if(!blocked(player.position.x,nz))player.position.z=nz;
+// Stair lane: walk along the visible staircase to climb or descend one full storey.
+const onStair=player.position.x>=7.72&&player.position.x<=10.48&&player.position.z>=-1.85&&player.position.z<=1.45;
+if(onStair){
+ if(stairBase===null)stairBase=(player.position.x>9.95?Math.max(0,floorLevel-1):floorLevel);
+ const t=THREE.MathUtils.clamp((player.position.x-7.85)/2.25,0,1);
+ player.position.y=stairBase*5+t*5;
+ if(stepX>0&&t>=.99){floorLevel=Math.min(2,stairBase+1);stairBase=null;player.position.y=floorLevel*5;}
+ else if(stepX<0&&t<=.01){floorLevel=stairBase;stairBase=null;player.position.y=floorLevel*5;}
+}else{stairBase=null;player.position.y=floorLevel*5;}
+jumpV=0;
 if(dir.lengthSq()>.001){player.rotation.y=Math.atan2(dir.x,dir.z);player.children[0].position.y=1.05+Math.sin(elapsed*13)*.035;}
-let floorY=Math.round(player.position.y/5)*5,target=player.position.clone().add(new THREE.Vector3(-1.4,0,1.3).applyAxisAngle(new THREE.Vector3(0,1,0),player.rotation.y));target.y=floorY;
+let floorY=floorLevel*5,target=player.position.clone().add(new THREE.Vector3(-1.4,0,1.3).applyAxisAngle(new THREE.Vector3(0,1,0),player.rotation.y));target.y=floorY;
 let delta=target.sub(companion.position);if(delta.length()>1.5){let step=delta.normalize().multiplyScalar(Math.min(4.3*dt,delta.length()));companion.position.add(step);companion.rotation.y=Math.atan2(step.x,step.z);}
 companion.position.x=THREE.MathUtils.clamp(companion.position.x,-20,20);companion.position.z=THREE.MathUtils.clamp(companion.position.z,-20,25);
 let ct=player.position.clone().add(new THREE.Vector3(0,1.2,0));camera.position.set(ct.x+Math.sin(yaw)*7.4*Math.cos(pitch),ct.y+7.4*Math.sin(pitch),ct.z+Math.cos(yaw)*7.4*Math.cos(pitch));camera.lookAt(ct);
-near=-1;let best=3.2;activities.forEach((a,i)=>{let yy=a[3],d=Math.hypot(player.position.x-a[2],player.position.z-a[3]);let ydiff=Math.abs(player.position.y-a[4]);let marker=markers[i];marker.rotation.z=elapsed*.7;marker.position.y=a[4]+.18+Math.sin(elapsed*2+i)*.08;if(d<best&&ydiff<2.8){best=d;near=i;}});
+near=-1;let best=3.2;activities.forEach((a,i)=>{let d=Math.hypot(player.position.x-a[2],player.position.z-a[3]);let ydiff=Math.abs(floorLevel*5-a[4]);let marker=markers[i];marker.rotation.z=elapsed*.7;marker.position.y=a[4]+.18+Math.sin(elapsed*2+i)*.08;if(d<best&&ydiff<2.8){best=d;near=i;}});
 $('hint').textContent=near>=0?'✦ '+activities[near][0]+' · tekan AKSI':'Jelajahi mansion dan dekati objek bertanda ✦';updateTime();updateHUD();renderer.render(scene,camera);}
 setMission();updateHUD();requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.55));});

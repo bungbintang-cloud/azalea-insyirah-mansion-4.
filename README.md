@@ -13,7 +13,7 @@ Game HTML5 3D untuk browser desktop dan Android landscape. Tidak membutuhkan bac
 ### Kontrol
 - Joystick kiri: gerakkan AZALEA.
 - Geser area dunia: putar kamera.
-- LARI / LOMPAT: gerakan karakter.
+- LARI / LOMPAT: gerakan karakter; gunakan tangga di sisi kanan mansion untuk naik/turun lantai.
 - AKSI: lakukan aktivitas saat dekat tanda bercahaya.
 - PANGGIL: panggil INSYIRAH.
 - PETA: teleportasi antar lokasi/lantai.
@@ -28,5 +28,12 @@ Game HTML5 3D untuk browser desktop dan Android landscape. Tidak membutuhkan bac
 - Misi utama, koin, bintang, koleksi kenangan, outfit, dekorasi, jam permainan, pergantian hari.
 - Simpan progres di localStorage.
 
+### Pembaruan perbaikan
+- Karakter diperhalus dengan siluet stylized, rambut panjang, wajah, mata, aksesori, dan detail pakaian berbasis mesh prosedural.
+- Tombol AKSI memberi respons aktivitas berdasarkan kategori, reward koin, progres misi, dan catatan kenangan.
+- Furnitur memiliki area collision sederhana agar karakter tidak berjalan menembusnya.
+- Tangga dibuat sebagai pijakan bertingkat dan memiliki transisi elevasi untuk naik/turun lantai.
+- Marker aktivitas diposisikan berdasarkan koordinat lokasi dan lantai yang benar.
+
 ### Catatan jujur tentang cakupan
-Ini adalah edisi playable lengkap berbasis sistem dan lokasi GDD dengan aset 3D prosedural/geometri sederhana. Aktivitas diwakili interaksi gameplay dan reward, bukan animasi sinematik khusus untuk setiap kegiatan. Belum ada model karakter GLB berkualitas produksi, motion capture, pathfinding navigasi kompleks, collision presisi per furnitur, atau sistem multiplayer. Game memerlukan browser yang mendukung WebGL dan koneksi internet untuk mengambil Three.js dari CDN. Progres tersimpan lokal pada browser/perangkat yang digunakan.
+Game ini masih memakai karakter dan properti 3D prosedural, bukan model manusia GLB realistis atau animasi motion-capture. Aktivitas menghasilkan respons dan reward, tetapi belum memiliki animasi sinematik unik untuk setiap kegiatan. Collision furnitur menggunakan kotak pembatas sederhana, bukan collision mesh presisi. Belum ada pathfinding kompleks atau multiplayer. Game memerlukan browser yang mendukung WebGL dan koneksi internet untuk mengambil Three.js dari CDN. Progres tersimpan lokal pada browser/perangkat yang digunakan.
